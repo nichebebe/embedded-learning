@@ -12,7 +12,9 @@
 
 #define OFFSET_CH_COUNT 8
 #define EEPROM_MAGIC_ADDR 32
-#define EEPROM_MAGIC_VALUE 0xA5
+
+#define EEPROM_MAGIC_VALID 0xA5
+#define EEPROM_MAGIC_INVALID 0x5A
 
 extern uint16_t lower_offset[OFFSET_CH_COUNT];
 extern uint16_t upper_offset[OFFSET_CH_COUNT];

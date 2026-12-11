@@ -17,7 +17,7 @@
 #define EEPROM_LOWER_BASE 0
 #define EEPROM_UPPER_BASE 16
 
-#define OFFSET_RESET_WRITE_COUNT 33
+#define OFFSET_RESET_WRITE_COUNT (OFFSET_CH_COUNT * 4 + 2)
 
 
 uint16_t lower_offset[OFFSET_CH_COUNT] = {
@@ -163,12 +163,13 @@ uint8_t Offset_ResetAll(void) {
     }
 
     //    Phase_Suspend();
+    EEPROM_EnqueueWrite(EEPROM_MAGIC_ADDR, EEPROM_MAGIC_INVALID);
 
     for (uint8_t ch = 0; ch < OFFSET_CH_COUNT; ch++) {
         Offset_SaveLower(ch);
         Offset_SaveUpper(ch);
     }
-    EEPROM_EnqueueWrite(EEPROM_MAGIC_ADDR, EEPROM_MAGIC_VALUE);
+    EEPROM_EnqueueWrite(EEPROM_MAGIC_ADDR, EEPROM_MAGIC_VALID);
 
     //    Phase_Resume();
 
@@ -200,7 +201,7 @@ uint8_t Offset_ApplyAll(const volatile uint16_t *adc, uint8_t ch_count) {
         return 1;
     }
 
-    required_write_count = (changed_ch_count * 2) + 1;
+    required_write_count = (changed_ch_count * 2) + 2;
 
     if ((required_write_count > EEPROM_GetFreeSpace()) || EEPROM_HasError()) {
         return 0;
@@ -209,6 +210,8 @@ uint8_t Offset_ApplyAll(const volatile uint16_t *adc, uint8_t ch_count) {
     //    if(offset_changed){
     //        Phase_Suspend();
 
+    EEPROM_EnqueueWrite(EEPROM_MAGIC_ADDR, EEPROM_MAGIC_INVALID);
+    
     for (uint8_t ch = 0; ch < ch_count; ch++) {
         if (result[ch] == OFFSET_LOWER_CHANGED) {
             lower_offset[ch] = adc[ch];
@@ -221,7 +224,7 @@ uint8_t Offset_ApplyAll(const volatile uint16_t *adc, uint8_t ch_count) {
         }
     }
 
-    EEPROM_EnqueueWrite(EEPROM_MAGIC_ADDR, EEPROM_MAGIC_VALUE);
+    EEPROM_EnqueueWrite(EEPROM_MAGIC_ADDR, EEPROM_MAGIC_VALID);
 
     return 1;
     //        Phase_Resume();

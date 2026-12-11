@@ -314,7 +314,7 @@ void main(void) {
     
     if(!EEPROM_ReadByte(EEPROM_MAGIC_ADDR, &magic_value)){
         
-    }else if(magic_value != EEPROM_MAGIC_VALUE){
+    }else if(magic_value != EEPROM_MAGIC_VALID){
         if(!Offset_ResetAll()){
             offset_init_pending = 1;
         }
@@ -327,6 +327,39 @@ void main(void) {
             }
         }
     }
+    
+    /******* Offset_Reset Boundary Test **********/
+    
+    uint16_t test_apply_adc[8] ={
+        200, 3100, 400, 3300,
+        600, 3500, 800, 3700
+    };
+//    for(uint8_t i = 0; i < 45; i++){
+//        EEPROM_EnqueueWrite(200 + i, i);
+//    }
+    
+    debug_free_space[0] = EEPROM_GetFreeSpace();
+//    debug_offset_result = Offset_ApplyAll(test_apply_adc, OFFSET_CH_COUNT);
+    debug_free_space[1] = EEPROM_GetFreeSpace();
+    
+    /******************* end ************************/
+    
+    /******** Offset Apply Write Order Test ********/
+    
+//    uint16_t test_apply_adc[8] ={
+//        100, 3000, 300, 3200,
+//        500, 3400, 700, 3600
+//    };
+//    
+//    debug_offset_result = Offset_ApplyAll(test_apply_adc, OFFSET_CH_COUNT);
+    
+    /******************* end ************************/
+    
+    /******** Offset Reset Write Order Test ********/
+    
+//    debug_offset_result = Offset_ResetAll();
+    
+    /******************* end ************************/
     
     /******** Offset Restore Test - Setup ********/
     
