@@ -15,6 +15,7 @@
 #include "eeprom.h"
 #include "rs485.h"
 #include "systick.h"
+#include "offset_sw.h"
 
 // CONFIG1
 #pragma config FEXTOSC = HS     // External Oscillator Selection (HS (crystal oscillator) above 8 MHz)
@@ -77,25 +78,52 @@
 #define OFFSET_LOW_LIMIT 1638   // 40%
 #define OFFSET_HIGH_LIMIT 2457  // 60%
 
-//#define EEPROM_MAGIC_ADDR 32
-//#define EEPROM_MAGIC_VALUE 0xA5
+#define PHASE_CH_COUNT  4
+#define PWM_CH_COUNT    4
+#define DIMMING_CH_COUNT    8
 
-#define LONG_PRESS_COUNT 300UL    //10ms * 300 = 3s
+uint16_t dimming_adc[DIMMING_CH_COUNT];
 
 #define _XTAL_FREQ 20000000
 
 volatile uint16_t adc_value;
 volatile uint16_t phase_adc[4];
 uint16_t duty;
-volatile uint16_t debug_phase_adc0 = 0;
-volatile uint16_t debug_phase_adc1 = 0;
-static uint8_t sw_prev = 1;
-uint8_t sw_now;
+static uint8_t offset_init_pending = 0;
 
-volatile uint16_t debug_eeprom_lower0;
-volatile uint8_t debug_ee0;
-volatile uint8_t debug_ee1;
-volatile uint8_t debug_wrerr;
+// OFFSET operation counters
+static volatile uint16_t offset_set_execute_count = 0;
+static volatile uint16_t offset_reset_execute_count = 0;
+
+//EEPROM test variables
+static uint8_t test_write_stage = 0;
+static uint32_t test_start_ms = 0;
+
+volatile uint8_t eeprom_read_error_count = 0;
+volatile uint16_t enqueue_success_count = 0;
+volatile uint16_t enqueue_failed_count = 0;
+
+volatile uint8_t debug_free_space[4];
+volatile uint8_t debug_enqueue_result;
+volatile uint8_t debug_address_result[4];
+
+//OFFSET test variables
+static uint16_t test_adc[8] = {
+    2000, 2000, 2000, 2000,
+    2000, 2000, 2000, 2000
+};
+
+volatile uint8_t debug_offset_result;
+volatile uint8_t debug_load_result;
+
+volatile uint8_t debug_read_result = 0;
+volatile uint8_t debug_read_data = 0;
+
+volatile uint8_t debug_read16_result = 0;
+volatile uint16_t debug_read16_data = 0;
+volatile uint8_t debug_read_address_result[5];
+volatile uint8_t debug_null_result[2];
+volatile uint8_t debug_busy_result = 0;
 
 void PIN_Init(void) {
     ANSELBbits.ANSELB1 = 0;
@@ -175,6 +203,9 @@ uint16_t ADC_Read_Average(uint8_t channel) {
 }
 
 void main(void) {
+    
+    uint8_t magic_value;
+    
     PIN_Init();
     ADC_Init();
     PWM_Init();
@@ -183,86 +214,369 @@ void main(void) {
     RS485_Init();
     Timer2_Init();
 
-    if (EEPROM_ReadByte(EEPROM_MAGIC_ADDR) == EEPROM_MAGIC_VALUE) {
-        Offset_LoadAll();
-    }
+    /*********Offset Initialization Retry Test - Readback******/
+    
+//    for(uint8_t i = 0; i < 40; i++){
+//        if(EEPROM_ReadByte(200 + i) != i){
+//            eeprom_read_error_count++;
+//        }
+//    }
+//    
+//    for(uint8_t ch = 0; ch < OFFSET_CH_COUNT; ch++){
+//        if(EEPROM_Read16(ch * 2) != 0){
+//            eeprom_read_error_count++;
+//        }
+//        if(EEPROM_Read16(16 + ch * 2) != 0x0FFF){
+//            eeprom_read_error_count++;
+//        }
+//    }
+//    
+//    if(EEPROM_ReadByte(EEPROM_MAGIC_ADDR) != EEPROM_MAGIC_VALUE){
+//        eeprom_read_error_count++;
+//    }
+    
+    /********* Auto Recovery Test - Readback ************/
+    
+//    if(EEPROM_Read16(30) != 0xFFFF){
+//        eeprom_read_error_count++;
+//    }
+//    
+//    if(EEPROM_ReadByte(EEPROM_MAGIC_ADDR) != EEPROM_MAGIC_VALUE){
+//        eeprom_read_error_count++;
+//    }
+//    
+    /******************* end ************************/
 
-    while (1) {
+    /********* Offset Initializaton Retry Test - Setup ***********/
+//    for(uint8_t i = 0; i < 40; i++){
+//        if(EEPROM_EnqueueWrite(200 + i, i)){
+//            enqueue_success_count++;
+//        }
+//        else{
+//            enqueue_failed_count++;
+//        }
+//    }
+//    
+//    debug_free_space[0] = EEPROM_GetFreeSpace();
+//    
+//    debug_offset_result = Offset_ResetAll();
+//    
+//    if(!debug_offset_result){
+//        offset_init_pending = 1;
+//    }
+    /******************* end ************************/
+    
+    /****** EEPROM_ReadByte Test **************/
+//    
+//    uint8_t test_read_data = 0;
+//    
+//    debug_read_result = EEPROM_ReadByte(200, &test_read_data);
+//    debug_read_data = test_read_data;
+//    
+    /******************* end ************************/
+    
+    /********* EEPROM Read16 Test **********/
+    
+//    uint16_t test_read16_data = 0;
+//    
+//    debug_read16_result = EEPROM_Read16(1022, &test_read16_data);
+//    debug_read16_data = test_read16_data;
+    /******************* end ************************/
 
-        RS485_Task();
+    /********** EEPROM Read Address Boundary Test *******/
+//    test_read_data = 0xAA;
+//    test_read16_data = 0xABCD;
+//    
+//    debug_read_address_result[0] = EEPROM_ReadByte(1024, &test_read_data);
+//    debug_read_address_result[1] = EEPROM_ReadByte(65535, &test_read_data);
+//    debug_read_address_result[2] = EEPROM_Read16(1023, &test_read16_data);
+//    debug_read_address_result[3] = EEPROM_Read16(65535, &test_read16_data);
+////    debug_read_address_result[4] = EEPROM_ReadByte(1022, &test_read_data);
+//    
+//    debug_read_data = test_read_data;
+//    debug_read16_data = test_read16_data;
+    
+    /******************* end ************************/
+    
+    /******** EEPROM NULL Pointer Test **********/
+    
+//    debug_null_result[0] = EEPROM_ReadByte(200, NULL);
+//    debug_null_result[1] = EEPROM_Read16(1022, NULL);
+    /******************* end ************************/
+    
+    /********** EEPROM BUSY Read Test **********/
+    
+//    test_read_data = 0xAA;
+//    debug_busy_result = EEPROM_ReadByte(200, &test_read_data);
+//    debug_read_data = test_read_data;
+    
+    /******************* end ************************/
+    
+    if(!EEPROM_ReadByte(EEPROM_MAGIC_ADDR, &magic_value)){
         
-        sw_now = PORTBbits.RB2;
-        offset_result_t result[4];
-        uint8_t offset_changed = 0;
-        uint16_t press_count = 0;
-
-        if ((sw_prev == 1) && (sw_now == 0)) {
-            __delay_ms(20);
-
-            if (PORTBbits.RB2 == 0) {
-                press_count = 0;
-
-                while (PORTBbits.RB2 == 0) {
-                    __delay_ms(10);
-
-                    if (press_count < LONG_PRESS_COUNT) {
-                        press_count++;
-                    }
-                    if (press_count >= LONG_PRESS_COUNT) {
-                        break;
-                    }
-                }
-
-
-                if (press_count >= LONG_PRESS_COUNT) {
-                    Offset_ResetAll();
-                    while (PORTBbits.RB2 == 0);
-                    __delay_ms(20);
-                }
-                else {
-                    for (uint8_t ch = 0; ch < 4; ch++) {
-
-                        result[ch] = Offset_SetFromADC(ch, phase_adc[ch]);
-
-                        if (result[ch] != OFFSET_NO_CHANGE) {
-                            offset_changed = 1;
-                        }
-                    }
-                    if (offset_changed) {
-                        Phase_Suspend();
-                        for (uint8_t ch = 0; ch < 4; ch++) {
-                            if (result[ch] == OFFSET_LOWER_CHANGED) {
-                                Offset_SaveLower(ch);
-                            } else if (result[ch] == OFFSET_UPPER_CHANGED) {
-                                Offset_SaveUpper(ch);
-                            }
-                        }
-                        EEPROM_WriteByte(EEPROM_MAGIC_ADDR, EEPROM_MAGIC_VALUE);
-                        Phase_Resume();
-                    }
+    }else if(magic_value != EEPROM_MAGIC_VALUE){
+        if(!Offset_ResetAll()){
+            offset_init_pending = 1;
+        }
+    }else{
+        if(!Offset_LoadAll()){
+            if(!EEPROM_HasError()){
+                if(!Offset_ResetAll()){
+                    offset_init_pending = 1;
                 }
             }
         }
+    }
+    
+    /******** Offset Restore Test - Setup ********/
+    
+//    EEPROM_EnqueueWrite16(0, 500);
+//    EEPROM_EnqueueWrite16(16, 3500);
+    /******************* end ************************/
+    
+    /********* Invalid Offset Test - Setup *********/
+//    EEPROM_EnqueueWrite16(30, 0xFFFF);
+    /******************* end ************************/
+
+    //    /******** Queue Full Test **************/
+    //    for(uint8_t i = 0; i < 65; i++){
+    //        if(EEPROM_EnqueueWrite(200 + i, i)){
+    //            enqueue_success_count++;
+    //        }
+    //        else{
+    //            enqueue_failed_count++;
+    //        }
+    //    }
+    /******************* end ************************/
+
+    /********** Queue Wraparound Test - Setup ********/
+    //    debug_free_space[0] = EEPROM_GetFreeSpace();
+    //    
+    //    for(uint8_t i = 0; i < 40; i++){
+    //        EEPROM_EnqueueWrite(100 + i, i);
+    //    }
+    //    
+    //    debug_free_space[1] = EEPROM_GetFreeSpace();
+    //    
+    //    test_start_ms = GetTick_ms();
+    /******************* end ************************/
+
+    /********** Free Space Test *************/
+    //    for(uint8_t i = 10; i < 63; i++){
+    //        EEPROM_EnqueueWrite(200 + i, i);
+    //    }
+    //    
+    //    debug_free_space[2] = EEPROM_GetFreeSpace();
+
+    /******************* end ************************/
+
+    /**********16-bit Enqueue Rejection Test **********/
+    //    for (uint8_t i = 0; i < 62; i++){
+    //        EEPROM_EnqueueWrite(200 + i, i);
+    //    }
+    //    
+    //    debug_free_space[0] = EEPROM_GetFreeSpace();
+    //    debug_enqueue_result = EEPROM_EnqueueWrite16(100, 0x0DEF);
+    //    debug_free_space[1] = EEPROM_GetFreeSpace();
+    /******************* end ************************/
 
 
-        sw_prev = sw_now;
+    /*************Offset Unit Test********************/
+    //    debug_offset_result = Offset_ApplyAll(test_adc, DIMMING_CH_COUNT);
+    //    debug_free_space[0] = EEPROM_GetFreeSpace();
+    /******************* end ************************/
 
-        adc_value = ADC_Read_Average(AIN_CH_1);
-        PWM_Apply(adc_value);
+    /**********EEPROM Readback Test*************/
+    //        for(uint8_t i = 0; i < 80; i++){
+    //            if(EEPROM_ReadByte(100 + i) != i){
+    //                eeprom_read_error_count++;
+    //            }
+    //        }
+    /******************* end ************************/
 
-        phase_adc[0] = ADC_Read_Average(AIN_CH_2);
-        Phase_SetADC(0, phase_adc[0]);
+    /************ Offset Load Error Test - Setup ********/
+//    for(uint8_t ch= 0; ch < OFFSET_CH_COUNT; ch++){
+//        
+//        EEPROM_EnqueueWrite16(ch * 2, (ch + 1) * 100);
+//        
+//        if(ch == 7){
+//            EEPROM_EnqueueWrite16(16 + (ch * 2), 0xFFFF);
+//        }
+//        else{
+//            EEPROM_EnqueueWrite16(16 + (ch * 2), 3000 + (ch * 100));
+//        }
+//    }
+//    debug_free_space[0] = EEPROM_GetFreeSpace();
+    /******************* end ************************/
+    
+    /************* Offset Load Error Test - Readback ********/
+//    for(uint8_t ch = 0; ch < OFFSET_CH_COUNT; ch++){
+//        uint16_t expected_lower = (ch + 1) * 100;
+////        uint16_t expected_upper = (ch == 7) ? 0xFFFF : (3000 + ch * 100);
+//        uint16_t expected_upper = 3000 + ch *100;
+//        
+//        if(EEPROM_Read16(ch * 2) != expected_lower){
+//            eeprom_read_error_count++;
+//        }
+//        
+//        if(EEPROM_Read16(16 + ch * 2) != expected_upper){
+//            eeprom_read_error_count++;
+//        }
+//    }
+//    
+//    debug_load_result = Offset_LoadAll();
+    
+    /******************* end ************************/
+    
+    /************Offset Load Normal Test - Setup ************/
+    
+//    debug_enqueue_result = EEPROM_EnqueueWrite16(30, 3700);
+    
+    /******************* end ************************/
+    
+    /********* Auto Recovery Test - Setup *************/
+    
+//    debug_enqueue_result = EEPROM_EnqueueWrite16(30, 0xFFFF);
+//    
+//    EEPROM_EnqueueWrite(EEPROM_MAGIC_ADDR, EEPROM_MAGIC_VALUE);
+    
+    /******************* end ************************/
+    
+    /******* EEPROM Write Error Test - Stepup ********/
+    
+//    debug_enqueue_result = EEPROM_EnqueueWrite(200, 0x55);
+    
+    /******************* end ************************/
+    
+    /******* EEPROM Address Boundary Test - 8bit ********/
+//    debug_address_result[0] = EEPROM_EnqueueWrite(1022, 0x55);
+//    debug_address_result[1] = EEPROM_EnqueueWrite(1023, 0xAA);
+//    debug_address_result[2] = EEPROM_EnqueueWrite(1024, 0x12);
+//    debug_address_result[3] = EEPROM_EnqueueWrite(65535, 0x34);
+//    debug_address_result[0] = EEPROM_EnqueueWrite16(1022, 0x1234);
+//    debug_address_result[1] = EEPROM_EnqueueWrite16(1023, 0x5678);
+//    debug_address_result[2] = EEPROM_EnqueueWrite16(1024, 0x9ABC);
+//    debug_address_result[3] = EEPROM_EnqueueWrite16(65535, 0xDEF0);
+//    
+//    debug_free_space[0] = EEPROM_GetFreeSpace();
+    /******************* end ************************/
+    
+    while (1) {
 
-        phase_adc[1] = ADC_Read_Average(AIN_CH_3);
-        Phase_SetADC(1, phase_adc[1]);
+        RS485_Task();
+        EEPROM_Task();
+        
+        /****** EEPROM Error Rejection Test *****/
+//        if(EEPROM_HasError() && (test_write_stage == 0)){
+//            
+////            lower_offset[0] = 500;
+////            upper_offset[0] = 3500;
+//            
+//            debug_offset_result = Offset_ApplyAll(test_adc, DIMMING_CH_COUNT);
+//            
+////            debug_offset_result = Offset_ResetAll();
+//            
+////            debug_enqueue_result = EEPROM_EnqueueWrite16(201, 0xABCD);
+//            
+//            debug_free_space[0] = EEPROM_GetFreeSpace();
+//            
+//            test_write_stage = 1;
+//        }
+        
+        //Offset initializing retry
+        if(offset_init_pending && !(EEPROM_HasError())){
+            if(Offset_ResetAll()){
+                offset_init_pending = 0;
+            }
+        }
+                
+        /************ Queue Wraparound Test - Task ******/
+        //        if((test_write_stage == 0) && 
+        //                ((GetTick_ms() - test_start_ms) >= 1000UL) && 
+        //                (EEPROM_GetFreeSpace() == 63)){
+        //            debug_free_space[2] = EEPROM_GetFreeSpace();
+        //            
+        //            for(uint8_t i = 40; i < 80; i++){
+        //                EEPROM_EnqueueWrite(100 + i, i);
+        //            }
+        //            
+        //            debug_free_space[3] = EEPROM_GetFreeSpace();
+        //            
+        //            test_write_stage = 1;
+        //        }
+        /******************* end ************************/
 
-        phase_adc[2] = ADC_Read_Average(AIN_CH_4);
-        Phase_SetADC(2, phase_adc[2]);
+        /*********** RS485 Stress Test ************/
+        //        if((GetTick_ms() - test_start_ms) >= 1000UL){
+        //            
+        //            test_start_ms = GetTick_ms();
+        //            
+        //            for(uint8_t i = 0; i < 50; i++){
+        //                if(EEPROM_EnqueueWrite(200 + i, i)){
+        //                    enqueue_success_count++;
+        //                }else{
+        //                    enqueue_failed_count++;
+        //                }
+        //            }
+        //        }
+        //      /******************* end ************************/
 
-        phase_adc[3] = ADC_Read_Average(AIN_CH_5);
-        Phase_SetADC(3, phase_adc[3]);
+
+        //Get remote ADC values
+        for (uint8_t i = 0; i < DIMMING_CH_COUNT; i++) {
+            dimming_adc[i] = RS485_GetADC(i);
+        }
+
+        // Phase 4ch
+        for (uint8_t i = 0; i < PHASE_CH_COUNT; i++) {
+            Phase_SetADC(i, dimming_adc[i]);
+        }
+
+        //PWM 1ch
+        PWM_Apply(dimming_adc[4]);
+
+
+        //remote offset
+        switch (RS485_GetPendingCommand()) {
+                uint16_t offset_adc_snapshot[DIMMING_CH_COUNT];
+
+            case OFFSET_SET:
+                for (uint8_t i = 0; i < DIMMING_CH_COUNT; i++) {
+                    offset_adc_snapshot[i] = RS485_GetPendingADC(i);
+                }
+
+                //                Offset_ApplyAll(offset_adc_snapshot, DIMMING_CH_COUNT);
+                offset_set_execute_count++;
+                break;
+
+            case OFFSET_RESET:
+                //                Offset_ResetAll();
+                offset_reset_execute_count++;
+                break;
+
+            case OFFSET_NONE:
+            default:
+                break;
+        }
+
+        //offset sw
+        switch (Offset_SW_Task()) {
+            case OFFSET_SW_SHORT:
+                //                Offset_ApplyAll(dimming_adc, DIMMING_CH_COUNT);
+
+                break;
+
+            case OFFSET_SW_LONG:
+                //                Offset_ResetAll();
+
+                break;
+
+            case OFFSET_SW_NONE:
+            default:
+
+                break;
+        }
 
         Phase_PrepareNextEvents();
     }
 }
-

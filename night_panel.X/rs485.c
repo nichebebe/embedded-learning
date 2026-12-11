@@ -15,14 +15,14 @@
 #define RS485_FRAME_SIZE    19
 #define RS485_ADC_CHANNEL_COUNT 8
 
-#define OFFSET_NONE 0x00
-#define OFFSET_SET  0x01
-#define OFFSET_RESET    0x02
+//#define OFFSET_NONE 0x00
+//#define OFFSET_SET  0x01
+//#define OFFSET_RESET    0x02
 
 #define RS485_FRAME_TIMEOUT_MS 5UL
 #define RS485_COMM_TIMEOUT_MS 3000UL
 
-static uint8_t remote_command = OFFSET_NONE;
+static uint8_t received_command = OFFSET_NONE;
 
 static volatile uint8_t rx_buffer[RS485_RX_BUFFER_SIZE];
 
@@ -61,6 +61,11 @@ volatile static uint32_t rx_time_array[RS485_RX_BUFFER_SIZE];
 static uint32_t rs_interval_ms;
 
 static uint8_t U1RXIE_status;
+
+static volatile uint16_t adc_error_count = 0;
+
+static offset_remote_event_t pending_command = OFFSET_NONE;
+static uint16_t pending_adc[RS485_ADC_CHANNEL_COUNT];
 
 void RS485_Init(void) {
     /*
@@ -172,35 +177,69 @@ void RS485_Task(void) {
                         //                        LATBbits.LATB1 ^= 1;
 
                     } else {
-                        LATBbits.LATB1 = 1;
+                        uint8_t adc_valid = 1;
+                        uint8_t command_valid = 1;
+                        //                        LATBbits.LATB1 = 1;
                         //                        LATBbits.LATB1 ^= 1;
 
-                        last_valid_frame_time_ms = last_rx_time_ms;
-
-                        for (uint8_t i = 0; i < RS485_ADC_CHANNEL_COUNT; i++) {
-
-                            uint8_t index = i * 2 + 2;
-
-                            remote_adc[i] = ((uint16_t) frame_buffer[index] << 8)
-                                    | frame_buffer[index + 1];
+                        for (uint8_t i = 2; i <= 16; i += 2) {
+                            if (frame_buffer[i] > 3) {
+                                adc_valid = 0;
+                                adc_error_count++;
+                                break;
+                            }
                         }
-                        remote_command = frame_buffer[1];
 
-                        switch (remote_command) {
-                            case OFFSET_NONE:
-                                break;
+                        if ((frame_buffer[1] != OFFSET_NONE) &&
+                                (frame_buffer[1] != OFFSET_RESET) &&
+                                (frame_buffer[1] != OFFSET_SET)) {
 
-                            case OFFSET_SET:
-                                offset_set_count++;
-                                break;
+                            command_valid = 0;
+                            command_error_count++;
+                        }
 
-                            case OFFSET_RESET:
-                                offset_reset_count++;
-                                break;
+                        if (adc_valid && command_valid) {
+                            LATBbits.LATB1 = 1;
+                            last_valid_frame_time_ms = last_rx_time_ms;
 
-                            default:
-                                command_error_count++;
-                                break;
+                            for (uint8_t i = 0; i < RS485_ADC_CHANNEL_COUNT; i++) {
+
+                                uint8_t index = i * 2 + 2;
+
+                                uint16_t adc_10bit = ((uint16_t) frame_buffer[index] << 8)
+                                        | frame_buffer[index + 1];
+                                
+                                remote_adc[i] = (adc_10bit << 2) | (adc_10bit >> 8);
+                            }
+
+                            received_command = frame_buffer[1];
+
+                            switch (received_command) {
+                                case OFFSET_NONE:
+                                    break;
+
+                                case OFFSET_SET:
+                                    if(pending_command == OFFSET_NONE){
+                                        pending_command = OFFSET_SET;
+                                        for(uint8_t i = 0; i < RS485_ADC_CHANNEL_COUNT; i++){
+                                            pending_adc[i] = remote_adc[i];
+                                        }
+                                    }
+                                    offset_set_count++;
+                                    break;
+
+                                case OFFSET_RESET:
+                                    if(pending_command == OFFSET_NONE){
+                                        pending_command = OFFSET_RESET;
+                                        
+                                    }
+                                    offset_reset_count++;
+                                    break;
+
+                                default:
+                                    command_error_count++;
+                                    break;
+                            }
                         }
                     }
 
@@ -237,6 +276,9 @@ void RS485_Task(void) {
 }
 
 void __interrupt(irq(IRQ_U1RX)) RS485_RX_ISR(void) {
+
+    //    LATBbits.LATB1 = 1;
+
     while (PIR4bits.U1RXIF) {
         uint8_t ferr = U1ERRIRbits.FERIF;
         uint8_t data = U1RXB;
@@ -271,6 +313,34 @@ void __interrupt(irq(IRQ_U1RX)) RS485_RX_ISR(void) {
         U1ERRIRbits.RXFOIF = 0;
         overrun_error_count++;
     }
+    //    LATBbits.LATB1 = 0;
+}
+
+uint16_t RS485_GetADC(uint8_t ch){
+    if(ch >= RS485_ADC_CHANNEL_COUNT){
+        return 0;
+    }
+    
+    return remote_adc[ch];
+}
+
+offset_remote_event_t RS485_GetPendingCommand(void){
+    
+    offset_remote_event_t command;
+        
+    command = pending_command;
+    pending_command = OFFSET_NONE;
+    
+    return command;
+}
+
+uint16_t RS485_GetPendingADC(uint8_t ch)
+{
+    if(ch >= RS485_ADC_CHANNEL_COUNT){
+        return 0;
+    }
+    
+    return pending_adc[ch];
 }
 /*
 1. Initialize the UxBRG register pair and the BRGS bit to achieve the desired baud rate. 

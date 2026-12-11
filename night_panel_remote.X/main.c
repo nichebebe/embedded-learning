@@ -197,6 +197,8 @@ int main(void) {
             EUSART1_Write(START_CODE);
             while (!TX1STAbits.TRMT) {
             }
+            
+//            command = 0x03; //test of command send error 
 
             EUSART1_Write(command);
             check += command;
@@ -207,6 +209,12 @@ int main(void) {
                 uint8_t data_h = (uint8_t) (input_value[i] >> 8);
                 uint8_t data_l = (uint8_t) (input_value[i] & 0xFF);
 
+                //error test
+//                if(i == 3){
+//                    data_h = 0x04;
+//                    data_l = 0x00;
+//                }
+                
                 EUSART1_Write(data_h);
                 check += data_h;
                 while (!TX1STAbits.TRMT) {

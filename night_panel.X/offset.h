@@ -27,10 +27,12 @@ typedef enum {
 
 offset_result_t Offset_SetFromADC(uint8_t ch, uint16_t adc);
 
-void Offset_LoadAll(void);
-void Offset_SaveLower(uint8_t ch);
-void Offset_SaveUpper(uint8_t ch);
-void Offset_ResetAll(void);
+uint8_t Offset_LoadAll(void);
+uint8_t Offset_SaveLower(uint8_t ch);
+uint8_t Offset_SaveUpper(uint8_t ch);
+uint8_t Offset_ResetAll(void);
+uint8_t Offset_ApplyAll(const volatile uint16_t *adc, uint8_t ch_count);
+
 #endif
 
 //#ifdef	__cplusplus
