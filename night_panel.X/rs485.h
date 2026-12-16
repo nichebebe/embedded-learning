@@ -25,6 +25,8 @@ typedef enum {
 
 offset_remote_event_t RS485_GetPendingCommand(void);
 
+uint8_t RS485_IsDataValid(void);
+
 
 #endif	/* RS485_H */
 

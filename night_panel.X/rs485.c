@@ -67,6 +67,8 @@ static volatile uint16_t adc_error_count = 0;
 static offset_remote_event_t pending_command = OFFSET_NONE;
 static uint16_t pending_adc[RS485_ADC_CHANNEL_COUNT];
 
+static uint8_t rs485_data_valid = 0;
+
 void RS485_Init(void) {
     /*
      * UART1 250kbps
@@ -201,6 +203,7 @@ void RS485_Task(void) {
                         if (adc_valid && command_valid) {
                             LATBbits.LATB1 = 1;
                             last_valid_frame_time_ms = last_rx_time_ms;
+                            rs485_data_valid = 1;
 
                             for (uint8_t i = 0; i < RS485_ADC_CHANNEL_COUNT; i++) {
 
@@ -272,6 +275,7 @@ void RS485_Task(void) {
 
     if ((GetTick_ms() - last_valid_frame_time_ms) >= RS485_COMM_TIMEOUT_MS) {
         LATBbits.LATB1 = 0;
+        rs485_data_valid = 0;
     }
 }
 
@@ -341,6 +345,10 @@ uint16_t RS485_GetPendingADC(uint8_t ch)
     }
     
     return pending_adc[ch];
+}
+
+uint8_t RS485_IsDataValid(void){
+    return rs485_data_valid;
 }
 /*
 1. Initialize the UxBRG register pair and the BRGS bit to achieve the desired baud rate. 

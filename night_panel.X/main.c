@@ -258,6 +258,38 @@ static void Offset_ExecutePendingCommand(void) {
     }
 }
 
+static void Offset_CaptureLocalCommand(void) {
+    switch (Offset_SW_Task()) {
+        case OFFSET_SW_SHORT:
+            if ((offset_pending_state == OFFSET_NONE) && (!offset_init_pending)
+                    && RS485_IsDataValid()) {
+                offset_pending_state = OFFSET_SET;
+                for (uint8_t ch = 0; ch < OFFSET_CH_COUNT; ch++) {
+                    offset_pending_adc[ch] = dimming_adc[ch];
+                }
+            }
+            else if(offset_discard_count < 0xFFFF){
+                offset_discard_count++;
+            }
+
+            break;
+
+        case OFFSET_SW_LONG:
+            if ((offset_pending_state == OFFSET_NONE) && (!offset_init_pending)){
+                offset_pending_state = OFFSET_RESET;
+            }
+            else if(offset_discard_count < 0xFFFF){
+                offset_discard_count++;
+            }
+            
+            break;
+
+        case OFFSET_SW_NONE:
+        default:
+            break;
+    }
+}
+
 void main(void) {
 
     uint8_t magic_value;
@@ -386,17 +418,17 @@ void main(void) {
 
     /******* Offset_Reset Boundary Test **********/
 
-//    uint16_t test_apply_adc[8] = {
-//        200, 3100, 400, 3300,
-//        600, 3500, 800, 3700
-//    };
+    //    uint16_t test_apply_adc[8] = {
+    //        200, 3100, 400, 3300,
+    //        600, 3500, 800, 3700
+    //    };
     //    for(uint8_t i = 0; i < 45; i++){
     //        EEPROM_EnqueueWrite(200 + i, i);
     //    }
 
-//    debug_free_space[0] = EEPROM_GetFreeSpace();
+    //    debug_free_space[0] = EEPROM_GetFreeSpace();
     //    debug_offset_result = Offset_ApplyAll(test_apply_adc, OFFSET_CH_COUNT);
-//    debug_free_space[1] = EEPROM_GetFreeSpace();
+    //    debug_free_space[1] = EEPROM_GetFreeSpace();
 
     /******************* end ************************/
 
@@ -553,34 +585,44 @@ void main(void) {
     while (1) {
 
         RS485_Task();
-        
+
         /******* Pending Command Test **********/
-//        if(debug_fill_queue){
-//            debug_hold_eeprom = 1;
-//            
-//            for (uint8_t i = 0; i < 62; i++){
-//                EEPROM_EnqueueWrite(200 + i, i);
-//            }
-//            
-//            debug_fill_queue = 0;
-//        }
+//                if(debug_fill_queue){
+//                    debug_hold_eeprom = 1;
+//                    
+//                    for (uint8_t i = 0; i < 62; i++){
+//                        EEPROM_EnqueueWrite(200 + i, i);
+//                    }
+//                    
+//                    debug_fill_queue = 0;
+//                }
         /******************* end ************************/
-//        if(!debug_hold_eeprom){
-//            EEPROM_Task();
-//        }
-        
+//                if(!debug_hold_eeprom){
+//                    EEPROM_Task();
+//                }
+
         EEPROM_Task();
 
         //Offset initializing retry
-        if (offset_init_pending ){
-            if(EEPROM_HasError() || Offset_ResetAll()) {
-            
+        if (offset_init_pending) {
+            if (EEPROM_HasError() || Offset_ResetAll()) {
+
                 offset_init_pending = 0;
             }
         }
+
+        //Get remote ADC values
+        for (uint8_t i = 0; i < DIMMING_CH_COUNT; i++) {
+            dimming_adc[i] = RS485_GetADC(i);
+        }
         
         if (!offset_init_pending) {
-            Offset_CapturePendingCommand();
+            Offset_CapturePendingCommand();   
+        }
+        
+        Offset_CaptureLocalCommand();
+        
+        if(!offset_init_pending){
             Offset_ExecutePendingCommand();
         }
         /****** EEPROM Error Rejection Test *****/
@@ -634,10 +676,7 @@ void main(void) {
         //      /******************* end ************************/
 
 
-        //Get remote ADC values
-        for (uint8_t i = 0; i < DIMMING_CH_COUNT; i++) {
-            dimming_adc[i] = RS485_GetADC(i);
-        }
+        
 
         // Phase 4ch
         for (uint8_t i = 0; i < PHASE_CH_COUNT; i++) {
@@ -648,22 +687,22 @@ void main(void) {
         PWM_Apply(dimming_adc[4]);
 
         //offset sw
-        switch (Offset_SW_Task()) {
-            case OFFSET_SW_SHORT:
-                //                Offset_ApplyAll(dimming_adc, DIMMING_CH_COUNT);
-
-                break;
-
-            case OFFSET_SW_LONG:
-                //                Offset_ResetAll();
-
-                break;
-
-            case OFFSET_SW_NONE:
-            default:
-
-                break;
-        }
+//        switch (Offset_SW_Task()) {
+//            case OFFSET_SW_SHORT:
+//                //                Offset_ApplyAll(dimming_adc, DIMMING_CH_COUNT);
+//
+//                break;
+//
+//            case OFFSET_SW_LONG:
+//                //                Offset_ResetAll();
+//
+//                break;
+//
+//            case OFFSET_SW_NONE:
+//            default:
+//
+//                break;
+//        }
 
         Phase_PrepareNextEvents();
     }
