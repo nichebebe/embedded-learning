@@ -74,7 +74,11 @@ uint32_t lcd_page_start_ms = 0;
 static uint8_t lcd_page = 0;
 static uint32_t lcd_update_start_ms = 0;
 
-uint8_t ssr_raw_state = 0;
+uint8_t ssr_sw_raw_state[SSR_CHANNEL_COUNT] = {1, 1, 1, 1};
+uint8_t ssr_sw_previous_raw_state[SSR_CHANNEL_COUNT] = {1, 1, 1, 1};
+uint8_t ssr_stable_state[SSR_CHANNEL_COUNT] = {1, 1, 1, 1};
+uint32_t ssr_debounce_start_ms[SSR_CHANNEL_COUNT] = {0, 0, 0, 0};
+uint8_t ssr_now_state[SSR_CHANNEL_COUNT] = {0, 0, 0, 0};
 
 
 void LCD_Command(uint8_t cmd);
@@ -119,10 +123,10 @@ int main(void) {
 
     while (1) {
         /* 1ms clock */
-//        if (PIR4bits.TMR2IF == 1) {
-//            PIR4bits.TMR2IF = 0;
-//            tick_ms++;
-//        }
+        //        if (PIR4bits.TMR2IF == 1) {
+        //            PIR4bits.TMR2IF = 0;
+        //            tick_ms++;
+        //        }
 
         /* Periodic transmission every 1 second */
         if ((uint32_t) (tick_ms - last_send_time_ms) >= PERIODIC_SEND_MS) {
@@ -178,23 +182,23 @@ int main(void) {
 
         // RS-485 send
         if (send_request) {
-//            //test code
-//            RS485_DE_SetHigh();
-//
-//            EUSART1_Write(START_CODE);
-//            while (!TX1STAbits.TRMT) {
-//            }
-//            
-//            for(uint8_t i = 0; i < 10; i++){
-//                EUSART1_Write(0x00);
-//                while(!TX1STAbits.TRMT){
-//                    
-//                }
-//            }
-//            
-//            RS485_DE_SetLow();
-//            
-//            __delay_ms(10);
+            //            //test code
+            //            RS485_DE_SetHigh();
+            //
+            //            EUSART1_Write(START_CODE);
+            //            while (!TX1STAbits.TRMT) {
+            //            }
+            //            
+            //            for(uint8_t i = 0; i < 10; i++){
+            //                EUSART1_Write(0x00);
+            //                while(!TX1STAbits.TRMT){
+            //                    
+            //                }
+            //            }
+            //            
+            //            RS485_DE_SetLow();
+            //            
+            //            __delay_ms(10);
 
             check = 0;
 
@@ -203,8 +207,8 @@ int main(void) {
             EUSART1_Write(START_CODE);
             while (!TX1STAbits.TRMT) {
             }
-            
-//            command = 0x03; //test of command send error 
+
+            //            command = 0x03; //test of command send error 
 
             EUSART1_Write(command);
             check += command;
@@ -216,11 +220,11 @@ int main(void) {
                 uint8_t data_l = (uint8_t) (input_value[i] & 0xFF);
 
                 //error test
-//                if(i == 3){
-//                    data_h = 0x04;
-//                    data_l = 0x00;
-//                }
-                
+                //                if(i == 3){
+                //                    data_h = 0x04;
+                //                    data_l = 0x00;
+                //                }
+
                 EUSART1_Write(data_h);
                 check += data_h;
                 while (!TX1STAbits.TRMT) {
@@ -288,7 +292,8 @@ void LCD_Command(uint8_t cmd) {
     while (I2C1_IsBusy()) {
     }
 
-    while(!I2C1_Write(LCD_ADDRESS, data, 2)){}
+    while (!I2C1_Write(LCD_ADDRESS, data, 2)) {
+    }
 
     while (I2C1_IsBusy()) {
     }
@@ -303,13 +308,13 @@ void LCD_Data(uint8_t data_value) {
     while (I2C1_IsBusy()) {
     }
 
-    while(!I2C1_Write(LCD_ADDRESS, data, 2)){
-        
+    while (!I2C1_Write(LCD_ADDRESS, data, 2)) {
+
     }
 
     while (I2C1_IsBusy()) {
     }
-    
+
     __delay_us(100);
 }
 
@@ -368,10 +373,10 @@ uint8_t ADC_ToPercent(adc_result_t value) {
 }
 
 void LCD_PrintPercent(uint8_t value) {
-//    LCD_Data('A');
-//    LCD_Data('B');
-//    LCD_Data('C');
-//    LCD_Data('D');
+    //    LCD_Data('A');
+    //    LCD_Data('B');
+    //    LCD_Data('C');
+    //    LCD_Data('D');
     if (value >= 100) {
         LCD_Data('1');
         LCD_Data('0');
@@ -409,7 +414,7 @@ void LCD_ShowInputs(uint8_t page) {
         LCD_SetCursor(1, 8);
         LCD_Print("4:");
         LCD_PrintPercent(ADC_ToPercent(input_value[3]));
-    
+
 
     } else {
         LCD_SetCursor(0, 0);
@@ -428,4 +433,44 @@ void LCD_ShowInputs(uint8_t page) {
         LCD_Print("8:");
         LCD_PrintPercent(ADC_ToPercent(input_value[7]));
     }
+}
+
+void SSR_SW_detect(void) {
+
+    /* Retrieve raw SSR SW value */
+    ssr_sw_raw_state[0] = SSR1_SW_GetValue();
+    ssr_sw_raw_state[1] = SSR2_SW_GetValue();
+    ssr_sw_raw_state[2] = SSR3_SW_GetValue();
+    ssr_sw_raw_state[3] = SSR4_SW_GetValue();
+    
+    /* The moment the raw values changed */
+    for(uint8_t ch = 0; ch < SSR_CHANNEL_COUNT; ch++){
+        if(ssr_sw_raw_state[ch] != ssr_sw_previous_raw_state[ch]){
+            ssr_sw_previous_raw_state[ch] = ssr_sw_raw_state[ch];
+            ssr_debounce_start_ms[ch] = tick_ms;
+        }
+    }
+    for(uint8_t ch = 0; ch < SSR_CHANNEL_COUNT; ch++){
+        if((uint32_t)(tick_ms - ssr_debounce_start_ms[ch]) >= SSR_DEBOUNCE_MS){
+            if(ssr_stable_state[ch] != ssr_sw_raw_state[ch]){
+                ssr_stable_state[ch] = ssr_sw_raw_state[ch];
+                if(!ssr_stable_state[ch]){
+                    ssr_now_state[ch] ^= 1;
+                }
+            }
+        }
+    }
+}   
+
+uint8_t SSR_GetPackedState(void){
+    uint8_t packaged_value = 0;
+    
+    for(uint8_t ch = 0; ch < SSR_CHANNEL_COUNT; ch++){
+        packaged_value |= ssr_now_state[ch] << ch;
+    }
+    
+    return packaged_value;
+    
+//    return ((ssr_now_state[3] << 3) | (ssr_now_state[2] << 2) | (ssr_now_state[1] << 1) | (ssr_now_state[0]));
+    
 }

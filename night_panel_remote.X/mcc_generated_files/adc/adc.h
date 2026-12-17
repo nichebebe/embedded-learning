@@ -44,12 +44,6 @@
  * @ingroup adc
  * @brief Defines the Custom Name pin mapping for channels in @ref adc_channel_t
  */
-#define OFFSET_SW ADC_CHANNEL_ANA0
-
-/**
- * @ingroup adc
- * @brief Defines the Custom Name pin mapping for channels in @ref adc_channel_t
- */
 #define INPUT1 ADC_CHANNEL_ANC0
 
 /**
@@ -93,6 +87,12 @@
  * @brief Defines the Custom Name pin mapping for channels in @ref adc_channel_t
  */
 #define INPUT8 ADC_CHANNEL_ANC7
+
+/**
+ * @ingroup adc
+ * @brief Defines the Custom Name pin mapping for channels in @ref adc_channel_t
+ */
+#define IO_RA0 ADC_CHANNEL_ANA0
 
 
 

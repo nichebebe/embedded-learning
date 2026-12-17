@@ -79,7 +79,6 @@ typedef enum
     ADC_CHANNEL_DAC1 =  0x3d, /**< DAC1*/ 
     ADC_CHANNEL_FVR_BUF1 =  0x3e, /**< FVR_BUF1*/ 
     ADC_CHANNEL_FVR_BUF2 =  0x3f, /**< FVR_BUF2*/ 
-    ADC_CHANNEL_ANA0 =  0x0, /**< OFFSET_SW: RA0*/ 
     ADC_CHANNEL_ANC0 =  0x10, /**< INPUT1: RC0*/ 
     ADC_CHANNEL_ANC1 =  0x11, /**< INPUT2: RC1*/ 
     ADC_CHANNEL_ANC2 =  0x12, /**< INPUT3: RC2*/ 
@@ -87,7 +86,8 @@ typedef enum
     ADC_CHANNEL_ANC4 =  0x14, /**< INPUT5: RC4*/ 
     ADC_CHANNEL_ANC5 =  0x15, /**< INPUT6: RC5*/ 
     ADC_CHANNEL_ANC6 =  0x16, /**< INPUT7: RC6*/ 
-    ADC_CHANNEL_ANC7 =  0x17 /**< INPUT8: RC7*/ 
+    ADC_CHANNEL_ANC7 =  0x17, /**< INPUT8: RC7*/ 
+    ADC_CHANNEL_ANA0 =  0x0 /**< IO_RA0: ANA0*/ 
 } adc_channel_t;
 
 /**
