@@ -47,6 +47,9 @@
 #define LCD_PAGE_CHANGE_MS  2000UL
 #define LCD_UPDATE_MS       100UL
 
+#define SSR_CHANNEL_COUNT 4
+#define SSR_DEBOUNCE_MS 20UL
+
 volatile adc_result_t input_value[8] = {0, 0, 0, 0, 0, 0, 0, 0};
 volatile adc_result_t last_sent_value[8] = {0, 0, 0, 0, 0, 0, 0, 0};
 
@@ -70,6 +73,9 @@ uint32_t lcd_page_start_ms = 0;
 
 static uint8_t lcd_page = 0;
 static uint32_t lcd_update_start_ms = 0;
+
+uint8_t ssr_raw_state = 0;
+
 
 void LCD_Command(uint8_t cmd);
 void LCD_Data(uint8_t data);
