@@ -683,8 +683,12 @@ void main(void) {
             Phase_SetADC(i, dimming_adc[i]);
         }
 
+        // PWM 4ch
+        for(uint8_t i = 0; i < PWM_CH_COUNT; i++){
+            PWM_Apply(i, dimming_adc[i + PHASE_CH_COUNT]);
+        }
         //PWM 1ch
-        PWM_Apply(dimming_adc[4]);
+//        PWM_Apply(dimming_adc[4]);
 
         //offset sw
 //        switch (Offset_SW_Task()) {

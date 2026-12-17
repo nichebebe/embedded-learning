@@ -11,7 +11,7 @@
 #include <stdint.h>
 
 void PWM_Init(void);
-void PWM_Apply(uint16_t adc);
+void PWM_Apply(uint8_t ch, uint16_t adc);
 
 //#endif
 //
