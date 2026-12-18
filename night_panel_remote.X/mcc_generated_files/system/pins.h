@@ -69,81 +69,81 @@
 #define OFFSET_SW_SetAnalogMode()      do { ANSELAbits.ANSA0 = 1; } while(0)
 #define OFFSET_SW_SetDigitalMode()     do { ANSELAbits.ANSA0 = 0; } while(0)
 // get/set IO_RA1 aliases
-#define SSR1_SW_TRIS                 TRISAbits.TRISA1
-#define SSR1_SW_LAT                  LATAbits.LATA1
-#define SSR1_SW_PORT                 PORTAbits.RA1
-#define SSR1_SW_WPU                  WPUAbits.WPUA1
-#define SSR1_SW_OD                   ODCONAbits.ODCA1
-#define SSR1_SW_ANS                  ANSELAbits.ANSA1
-#define SSR1_SW_SetHigh()            do { LATAbits.LATA1 = 1; } while(0)
-#define SSR1_SW_SetLow()             do { LATAbits.LATA1 = 0; } while(0)
-#define SSR1_SW_Toggle()             do { LATAbits.LATA1 = ~LATAbits.LATA1; } while(0)
-#define SSR1_SW_GetValue()           PORTAbits.RA1
-#define SSR1_SW_SetDigitalInput()    do { TRISAbits.TRISA1 = 1; } while(0)
-#define SSR1_SW_SetDigitalOutput()   do { TRISAbits.TRISA1 = 0; } while(0)
-#define SSR1_SW_SetPullup()          do { WPUAbits.WPUA1 = 1; } while(0)
-#define SSR1_SW_ResetPullup()        do { WPUAbits.WPUA1 = 0; } while(0)
-#define SSR1_SW_SetPushPull()        do { ODCONAbits.ODCA1 = 0; } while(0)
-#define SSR1_SW_SetOpenDrain()       do { ODCONAbits.ODCA1 = 1; } while(0)
-#define SSR1_SW_SetAnalogMode()      do { ANSELAbits.ANSA1 = 1; } while(0)
-#define SSR1_SW_SetDigitalMode()     do { ANSELAbits.ANSA1 = 0; } while(0)
+#define UP_SW_TRIS                 TRISAbits.TRISA1
+#define UP_SW_LAT                  LATAbits.LATA1
+#define UP_SW_PORT                 PORTAbits.RA1
+#define UP_SW_WPU                  WPUAbits.WPUA1
+#define UP_SW_OD                   ODCONAbits.ODCA1
+#define UP_SW_ANS                  ANSELAbits.ANSA1
+#define UP_SW_SetHigh()            do { LATAbits.LATA1 = 1; } while(0)
+#define UP_SW_SetLow()             do { LATAbits.LATA1 = 0; } while(0)
+#define UP_SW_Toggle()             do { LATAbits.LATA1 = ~LATAbits.LATA1; } while(0)
+#define UP_SW_GetValue()           PORTAbits.RA1
+#define UP_SW_SetDigitalInput()    do { TRISAbits.TRISA1 = 1; } while(0)
+#define UP_SW_SetDigitalOutput()   do { TRISAbits.TRISA1 = 0; } while(0)
+#define UP_SW_SetPullup()          do { WPUAbits.WPUA1 = 1; } while(0)
+#define UP_SW_ResetPullup()        do { WPUAbits.WPUA1 = 0; } while(0)
+#define UP_SW_SetPushPull()        do { ODCONAbits.ODCA1 = 0; } while(0)
+#define UP_SW_SetOpenDrain()       do { ODCONAbits.ODCA1 = 1; } while(0)
+#define UP_SW_SetAnalogMode()      do { ANSELAbits.ANSA1 = 1; } while(0)
+#define UP_SW_SetDigitalMode()     do { ANSELAbits.ANSA1 = 0; } while(0)
 // get/set IO_RA2 aliases
-#define SSR2_SW_TRIS                 TRISAbits.TRISA2
-#define SSR2_SW_LAT                  LATAbits.LATA2
-#define SSR2_SW_PORT                 PORTAbits.RA2
-#define SSR2_SW_WPU                  WPUAbits.WPUA2
-#define SSR2_SW_OD                   ODCONAbits.ODCA2
-#define SSR2_SW_ANS                  ANSELAbits.ANSA2
-#define SSR2_SW_SetHigh()            do { LATAbits.LATA2 = 1; } while(0)
-#define SSR2_SW_SetLow()             do { LATAbits.LATA2 = 0; } while(0)
-#define SSR2_SW_Toggle()             do { LATAbits.LATA2 = ~LATAbits.LATA2; } while(0)
-#define SSR2_SW_GetValue()           PORTAbits.RA2
-#define SSR2_SW_SetDigitalInput()    do { TRISAbits.TRISA2 = 1; } while(0)
-#define SSR2_SW_SetDigitalOutput()   do { TRISAbits.TRISA2 = 0; } while(0)
-#define SSR2_SW_SetPullup()          do { WPUAbits.WPUA2 = 1; } while(0)
-#define SSR2_SW_ResetPullup()        do { WPUAbits.WPUA2 = 0; } while(0)
-#define SSR2_SW_SetPushPull()        do { ODCONAbits.ODCA2 = 0; } while(0)
-#define SSR2_SW_SetOpenDrain()       do { ODCONAbits.ODCA2 = 1; } while(0)
-#define SSR2_SW_SetAnalogMode()      do { ANSELAbits.ANSA2 = 1; } while(0)
-#define SSR2_SW_SetDigitalMode()     do { ANSELAbits.ANSA2 = 0; } while(0)
+#define DOWN_SW_TRIS                 TRISAbits.TRISA2
+#define DOWN_SW_LAT                  LATAbits.LATA2
+#define DOWN_SW_PORT                 PORTAbits.RA2
+#define DOWN_SW_WPU                  WPUAbits.WPUA2
+#define DOWN_SW_OD                   ODCONAbits.ODCA2
+#define DOWN_SW_ANS                  ANSELAbits.ANSA2
+#define DOWN_SW_SetHigh()            do { LATAbits.LATA2 = 1; } while(0)
+#define DOWN_SW_SetLow()             do { LATAbits.LATA2 = 0; } while(0)
+#define DOWN_SW_Toggle()             do { LATAbits.LATA2 = ~LATAbits.LATA2; } while(0)
+#define DOWN_SW_GetValue()           PORTAbits.RA2
+#define DOWN_SW_SetDigitalInput()    do { TRISAbits.TRISA2 = 1; } while(0)
+#define DOWN_SW_SetDigitalOutput()   do { TRISAbits.TRISA2 = 0; } while(0)
+#define DOWN_SW_SetPullup()          do { WPUAbits.WPUA2 = 1; } while(0)
+#define DOWN_SW_ResetPullup()        do { WPUAbits.WPUA2 = 0; } while(0)
+#define DOWN_SW_SetPushPull()        do { ODCONAbits.ODCA2 = 0; } while(0)
+#define DOWN_SW_SetOpenDrain()       do { ODCONAbits.ODCA2 = 1; } while(0)
+#define DOWN_SW_SetAnalogMode()      do { ANSELAbits.ANSA2 = 1; } while(0)
+#define DOWN_SW_SetDigitalMode()     do { ANSELAbits.ANSA2 = 0; } while(0)
 // get/set IO_RA3 aliases
-#define SSR3_SW_TRIS                 TRISAbits.TRISA3
-#define SSR3_SW_LAT                  LATAbits.LATA3
-#define SSR3_SW_PORT                 PORTAbits.RA3
-#define SSR3_SW_WPU                  WPUAbits.WPUA3
-#define SSR3_SW_OD                   ODCONAbits.ODCA3
-#define SSR3_SW_ANS                  ANSELAbits.ANSA3
-#define SSR3_SW_SetHigh()            do { LATAbits.LATA3 = 1; } while(0)
-#define SSR3_SW_SetLow()             do { LATAbits.LATA3 = 0; } while(0)
-#define SSR3_SW_Toggle()             do { LATAbits.LATA3 = ~LATAbits.LATA3; } while(0)
-#define SSR3_SW_GetValue()           PORTAbits.RA3
-#define SSR3_SW_SetDigitalInput()    do { TRISAbits.TRISA3 = 1; } while(0)
-#define SSR3_SW_SetDigitalOutput()   do { TRISAbits.TRISA3 = 0; } while(0)
-#define SSR3_SW_SetPullup()          do { WPUAbits.WPUA3 = 1; } while(0)
-#define SSR3_SW_ResetPullup()        do { WPUAbits.WPUA3 = 0; } while(0)
-#define SSR3_SW_SetPushPull()        do { ODCONAbits.ODCA3 = 0; } while(0)
-#define SSR3_SW_SetOpenDrain()       do { ODCONAbits.ODCA3 = 1; } while(0)
-#define SSR3_SW_SetAnalogMode()      do { ANSELAbits.ANSA3 = 1; } while(0)
-#define SSR3_SW_SetDigitalMode()     do { ANSELAbits.ANSA3 = 0; } while(0)
+#define ENT_SW_TRIS                 TRISAbits.TRISA3
+#define ENT_SW_LAT                  LATAbits.LATA3
+#define ENT_SW_PORT                 PORTAbits.RA3
+#define ENT_SW_WPU                  WPUAbits.WPUA3
+#define ENT_SW_OD                   ODCONAbits.ODCA3
+#define ENT_SW_ANS                  ANSELAbits.ANSA3
+#define ENT_SW_SetHigh()            do { LATAbits.LATA3 = 1; } while(0)
+#define ENT_SW_SetLow()             do { LATAbits.LATA3 = 0; } while(0)
+#define ENT_SW_Toggle()             do { LATAbits.LATA3 = ~LATAbits.LATA3; } while(0)
+#define ENT_SW_GetValue()           PORTAbits.RA3
+#define ENT_SW_SetDigitalInput()    do { TRISAbits.TRISA3 = 1; } while(0)
+#define ENT_SW_SetDigitalOutput()   do { TRISAbits.TRISA3 = 0; } while(0)
+#define ENT_SW_SetPullup()          do { WPUAbits.WPUA3 = 1; } while(0)
+#define ENT_SW_ResetPullup()        do { WPUAbits.WPUA3 = 0; } while(0)
+#define ENT_SW_SetPushPull()        do { ODCONAbits.ODCA3 = 0; } while(0)
+#define ENT_SW_SetOpenDrain()       do { ODCONAbits.ODCA3 = 1; } while(0)
+#define ENT_SW_SetAnalogMode()      do { ANSELAbits.ANSA3 = 1; } while(0)
+#define ENT_SW_SetDigitalMode()     do { ANSELAbits.ANSA3 = 0; } while(0)
 // get/set IO_RA4 aliases
-#define SSR4_SW_TRIS                 TRISAbits.TRISA4
-#define SSR4_SW_LAT                  LATAbits.LATA4
-#define SSR4_SW_PORT                 PORTAbits.RA4
-#define SSR4_SW_WPU                  WPUAbits.WPUA4
-#define SSR4_SW_OD                   ODCONAbits.ODCA4
-#define SSR4_SW_ANS                  ANSELAbits.ANSA4
-#define SSR4_SW_SetHigh()            do { LATAbits.LATA4 = 1; } while(0)
-#define SSR4_SW_SetLow()             do { LATAbits.LATA4 = 0; } while(0)
-#define SSR4_SW_Toggle()             do { LATAbits.LATA4 = ~LATAbits.LATA4; } while(0)
-#define SSR4_SW_GetValue()           PORTAbits.RA4
-#define SSR4_SW_SetDigitalInput()    do { TRISAbits.TRISA4 = 1; } while(0)
-#define SSR4_SW_SetDigitalOutput()   do { TRISAbits.TRISA4 = 0; } while(0)
-#define SSR4_SW_SetPullup()          do { WPUAbits.WPUA4 = 1; } while(0)
-#define SSR4_SW_ResetPullup()        do { WPUAbits.WPUA4 = 0; } while(0)
-#define SSR4_SW_SetPushPull()        do { ODCONAbits.ODCA4 = 0; } while(0)
-#define SSR4_SW_SetOpenDrain()       do { ODCONAbits.ODCA4 = 1; } while(0)
-#define SSR4_SW_SetAnalogMode()      do { ANSELAbits.ANSA4 = 1; } while(0)
-#define SSR4_SW_SetDigitalMode()     do { ANSELAbits.ANSA4 = 0; } while(0)
+#define ESC_SW_TRIS                 TRISAbits.TRISA4
+#define ESC_SW_LAT                  LATAbits.LATA4
+#define ESC_SW_PORT                 PORTAbits.RA4
+#define ESC_SW_WPU                  WPUAbits.WPUA4
+#define ESC_SW_OD                   ODCONAbits.ODCA4
+#define ESC_SW_ANS                  ANSELAbits.ANSA4
+#define ESC_SW_SetHigh()            do { LATAbits.LATA4 = 1; } while(0)
+#define ESC_SW_SetLow()             do { LATAbits.LATA4 = 0; } while(0)
+#define ESC_SW_Toggle()             do { LATAbits.LATA4 = ~LATAbits.LATA4; } while(0)
+#define ESC_SW_GetValue()           PORTAbits.RA4
+#define ESC_SW_SetDigitalInput()    do { TRISAbits.TRISA4 = 1; } while(0)
+#define ESC_SW_SetDigitalOutput()   do { TRISAbits.TRISA4 = 0; } while(0)
+#define ESC_SW_SetPullup()          do { WPUAbits.WPUA4 = 1; } while(0)
+#define ESC_SW_ResetPullup()        do { WPUAbits.WPUA4 = 0; } while(0)
+#define ESC_SW_SetPushPull()        do { ODCONAbits.ODCA4 = 0; } while(0)
+#define ESC_SW_SetOpenDrain()       do { ODCONAbits.ODCA4 = 1; } while(0)
+#define ESC_SW_SetAnalogMode()      do { ANSELAbits.ANSA4 = 1; } while(0)
+#define ESC_SW_SetDigitalMode()     do { ANSELAbits.ANSA4 = 0; } while(0)
 // get/set IO_RA5 aliases
 #define SET_RUN_SW_TRIS                 TRISAbits.TRISA5
 #define SET_RUN_SW_LAT                  LATAbits.LATA5

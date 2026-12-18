@@ -50,6 +50,12 @@
 #define SSR_CHANNEL_COUNT 4
 #define SSR_DEBOUNCE_MS 20UL
 
+#define INPUT_MODE_VR   0
+#define INPUT_MODE_SW   1
+#define SW_LOW_THRESHOLD    200
+#define SW_HIGH_THRESHOLD   800
+#define SW_DEBOUNCE_MS  20UL
+
 volatile adc_result_t input_value[8] = {0, 0, 0, 0, 0, 0, 0, 0};
 volatile adc_result_t last_sent_value[8] = {0, 0, 0, 0, 0, 0, 0, 0};
 
@@ -74,11 +80,25 @@ uint32_t lcd_page_start_ms = 0;
 static uint8_t lcd_page = 0;
 static uint32_t lcd_update_start_ms = 0;
 
-uint8_t ssr_sw_raw_state[SSR_CHANNEL_COUNT] = {1, 1, 1, 1};
-uint8_t ssr_sw_previous_raw_state[SSR_CHANNEL_COUNT] = {1, 1, 1, 1};
-uint8_t ssr_stable_state[SSR_CHANNEL_COUNT] = {1, 1, 1, 1};
-uint32_t ssr_debounce_start_ms[SSR_CHANNEL_COUNT] = {0, 0, 0, 0};
-uint8_t ssr_now_state[SSR_CHANNEL_COUNT] = {0, 0, 0, 0};
+uint8_t input_mode[8] = {
+    INPUT_MODE_VR, INPUT_MODE_VR,
+    INPUT_MODE_VR, INPUT_MODE_VR,
+    INPUT_MODE_VR, INPUT_MODE_VR,
+    INPUT_MODE_VR, INPUT_MODE_SW
+};
+
+uint8_t sw_raw_state[ADC_CHANNEL_COUNT];
+uint8_t sw_previous_raw_state[ADC_CHANNEL_COUNT];
+uint8_t sw_stable_state[ADC_CHANNEL_COUNT];
+uint32_t sw_debounce_start_ms[ADC_CHANNEL_COUNT];
+uint8_t sw_now_state[ADC_CHANNEL_COUNT];
+
+//uint8_t ssr_sw_raw_state[SSR_CHANNEL_COUNT] = {1, 1, 1, 1};
+//uint8_t ssr_sw_previous_raw_state[SSR_CHANNEL_COUNT] = {1, 1, 1, 1};
+//uint8_t ssr_stable_state[SSR_CHANNEL_COUNT] = {1, 1, 1, 1};
+//uint32_t ssr_debounce_start_ms[SSR_CHANNEL_COUNT] = {0, 0, 0, 0};
+//uint8_t ssr_now_state[SSR_CHANNEL_COUNT] = {0, 0, 0, 0};
+
 
 
 void LCD_Command(uint8_t cmd);
@@ -96,6 +116,7 @@ const adc_channel_t input_channel[ADC_CHANNEL_COUNT] = {
 };
 
 adc_result_t ADC_ReadAverage(adc_channel_t channel);
+adc_result_t Input_SW_Task(uint8_t ch, adc_result_t adc_raw);
 
 int main(void) {
     SYSTEM_Initialize();
@@ -116,6 +137,14 @@ int main(void) {
 
     // Disable the Peripheral Interrupts 
     //INTERRUPT_PeripheralInterruptDisable(); 
+
+    for (uint8_t i = 0; i < ADC_CHANNEL_COUNT; i++) {
+        sw_raw_state[i] = 1;
+        sw_previous_raw_state[i] = 1;
+        sw_stable_state[i] = 1;
+        sw_debounce_start_ms[i] = 0;
+        sw_now_state[i] = 0;
+    }
 
     __delay_ms(100);
 
@@ -174,8 +203,15 @@ int main(void) {
 
         // Get ADC value
         for (uint8_t i = 0; i < ADC_CHANNEL_COUNT; i++) {
-            input_value[i] = ADC_ReadAverage(input_channel[i]);
-            if (abs(input_value[i] - last_sent_value[i]) >= 10) {
+            adc_result_t adc_raw = ADC_ReadAverage(input_channel[i]);
+            if (input_mode[i] == INPUT_MODE_VR) {
+                input_value[i] = adc_raw;
+            } else if (input_mode[i] == INPUT_MODE_SW) {
+                input_value[i] = Input_SW_Task(i, adc_raw);
+            }
+
+            // Common change detection
+            if (abs((int) input_value[i] - (int) last_sent_value[i]) >= 10) {
                 send_request = 1;
             }
         }
@@ -435,42 +471,69 @@ void LCD_ShowInputs(uint8_t page) {
     }
 }
 
-void SSR_SW_detect(void) {
-
-    /* Retrieve raw SSR SW value */
-    ssr_sw_raw_state[0] = SSR1_SW_GetValue();
-    ssr_sw_raw_state[1] = SSR2_SW_GetValue();
-    ssr_sw_raw_state[2] = SSR3_SW_GetValue();
-    ssr_sw_raw_state[3] = SSR4_SW_GetValue();
-    
-    /* The moment the raw values changed */
-    for(uint8_t ch = 0; ch < SSR_CHANNEL_COUNT; ch++){
-        if(ssr_sw_raw_state[ch] != ssr_sw_previous_raw_state[ch]){
-            ssr_sw_previous_raw_state[ch] = ssr_sw_raw_state[ch];
-            ssr_debounce_start_ms[ch] = tick_ms;
-        }
+adc_result_t Input_SW_Task(uint8_t ch, adc_result_t adc_raw) {
+    if(adc_raw <= SW_LOW_THRESHOLD){
+        sw_raw_state[ch] = 0;
     }
-    for(uint8_t ch = 0; ch < SSR_CHANNEL_COUNT; ch++){
-        if((uint32_t)(tick_ms - ssr_debounce_start_ms[ch]) >= SSR_DEBOUNCE_MS){
-            if(ssr_stable_state[ch] != ssr_sw_raw_state[ch]){
-                ssr_stable_state[ch] = ssr_sw_raw_state[ch];
-                if(!ssr_stable_state[ch]){
-                    ssr_now_state[ch] ^= 1;
-                }
+    else if(adc_raw >= SW_HIGH_THRESHOLD){
+        sw_raw_state[ch] = 1;
+    }
+
+    if (sw_raw_state[ch] != sw_previous_raw_state[ch]) {
+        sw_previous_raw_state[ch] = sw_raw_state[ch];
+        sw_debounce_start_ms[ch] = tick_ms;
+    }
+    if ((uint32_t) (tick_ms - sw_debounce_start_ms[ch]) >= SW_DEBOUNCE_MS) {
+        if (sw_stable_state[ch] != sw_raw_state[ch]) {
+            sw_stable_state[ch] = sw_raw_state[ch];
+            if (!sw_stable_state[ch]) {
+                sw_now_state[ch] ^= 1;
             }
         }
     }
-}   
-
-uint8_t SSR_GetPackedState(void){
-    uint8_t packaged_value = 0;
-    
-    for(uint8_t ch = 0; ch < SSR_CHANNEL_COUNT; ch++){
-        packaged_value |= ssr_now_state[ch] << ch;
+    if (sw_now_state[ch]) {
+        return 1023;
+    } else {
+        return 0;
     }
-    
-    return packaged_value;
-    
-//    return ((ssr_now_state[3] << 3) | (ssr_now_state[2] << 2) | (ssr_now_state[1] << 1) | (ssr_now_state[0]));
-    
 }
+
+//void SSR_SW_detect(void) {
+//
+//    /* Retrieve raw SSR SW value */
+//    ssr_sw_raw_state[0] = SSR1_SW_GetValue();
+//    ssr_sw_raw_state[1] = SSR2_SW_GetValue();
+//    ssr_sw_raw_state[2] = SSR3_SW_GetValue();
+//    ssr_sw_raw_state[3] = SSR4_SW_GetValue();
+//    
+//    /* The moment the raw values changed */
+//    for(uint8_t ch = 0; ch < SSR_CHANNEL_COUNT; ch++){
+//        if(ssr_sw_raw_state[ch] != ssr_sw_previous_raw_state[ch]){
+//            ssr_sw_previous_raw_state[ch] = ssr_sw_raw_state[ch];
+//            ssr_debounce_start_ms[ch] = tick_ms;
+//        }
+//    }
+//    for(uint8_t ch = 0; ch < SSR_CHANNEL_COUNT; ch++){
+//        if((uint32_t)(tick_ms - ssr_debounce_start_ms[ch]) >= SSR_DEBOUNCE_MS){
+//            if(ssr_stable_state[ch] != ssr_sw_raw_state[ch]){
+//                ssr_stable_state[ch] = ssr_sw_raw_state[ch];
+//                if(!ssr_stable_state[ch]){
+//                    ssr_now_state[ch] ^= 1;
+//                }
+//            }
+//        }
+//    }
+//}   
+
+//uint8_t SSR_GetPackedState(void){
+//    uint8_t packaged_value = 0;
+//    
+//    for(uint8_t ch = 0; ch < SSR_CHANNEL_COUNT; ch++){
+//        packaged_value |= ssr_now_state[ch] << ch;
+//    }
+//    
+//    return packaged_value;
+
+//    return ((ssr_now_state[3] << 3) | (ssr_now_state[2] << 2) | (ssr_now_state[1] << 1) | (ssr_now_state[0]));
+
+//}
